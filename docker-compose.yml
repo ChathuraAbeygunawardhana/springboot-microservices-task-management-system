@@ -57,5 +57,16 @@ services:
       rabbitmq: { condition: service_healthy }
       user-service: { condition: service_started }
 
+  notification-service:
+    build: ./notification-service
+    restart: unless-stopped
+    ports: ["8083:8083"]
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/taskflow_notifications
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
 volumes:
   pgdata:
