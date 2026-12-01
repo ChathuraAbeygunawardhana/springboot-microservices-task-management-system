@@ -1,3 +1,11 @@
+x-common-env: &common-env
+  DB_USER: ${DB_USER}
+  DB_PASSWORD: ${DB_PASSWORD}
+  RABBIT_HOST: rabbitmq
+  RABBIT_USER: ${RABBIT_USER}
+  RABBIT_PASSWORD: ${RABBIT_PASSWORD}
+  JAVA_TOOL_OPTIONS: -Xmx300m
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -25,6 +33,29 @@ services:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       retries: 10
+
+  user-service:
+    build: ./user-service
+    restart: unless-stopped
+    ports: ["8081:8081"]
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/taskflow_users
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  task-service:
+    build: ./task-service
+    restart: unless-stopped
+    ports: ["8082:8082"]
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/taskflow_tasks
+      USER_SERVICE_URL: http://user-service:8081
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      user-service: { condition: service_started }
 
 volumes:
   pgdata:

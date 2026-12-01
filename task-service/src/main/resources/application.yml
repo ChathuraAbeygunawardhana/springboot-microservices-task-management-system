@@ -1,0 +1,27 @@
+server:
+  port: ${PORT:8082}
+spring:
+  application:
+    name: task-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/taskflow_tasks}
+    username: ${DB_USER:taskflow}
+    password: ${DB_PASSWORD:taskflow}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: 5672
+    username: ${RABBIT_USER:taskflow}
+    password: ${RABBIT_PASSWORD:taskflow}
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 5000
+            readTimeout: 10000
+clients:
+  user-service:
+    url: ${USER_SERVICE_URL:http://localhost:8081}
