@@ -37,7 +37,7 @@ services:
   user-service:
     build: ./user-service
     restart: unless-stopped
-    ports: ["8081:8081"]
+    ports: ["127.0.0.1:8081:8081"]
     environment:
       <<: *common-env
       DB_URL: jdbc:postgresql://postgres:5432/taskflow_users
@@ -47,7 +47,7 @@ services:
   task-service:
     build: ./task-service
     restart: unless-stopped
-    ports: ["8082:8082"]
+    ports: ["127.0.0.1:8082:8082"]
     environment:
       <<: *common-env
       DB_URL: jdbc:postgresql://postgres:5432/taskflow_tasks
@@ -60,7 +60,7 @@ services:
   notification-service:
     build: ./notification-service
     restart: unless-stopped
-    ports: ["8083:8083"]
+    ports: ["127.0.0.1:8083:8083"]
     environment:
       <<: *common-env
       DB_URL: jdbc:postgresql://postgres:5432/taskflow_notifications
@@ -71,11 +71,23 @@ services:
   frontend:
     build: ./frontend
     restart: unless-stopped
-    ports: ["3000:80"]
+    ports: ["${FRONTEND_PORT:-3000}:80"]
     depends_on:
       - user-service
       - task-service
       - notification-service
 
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]          # only starts with: docker compose --profile https up -d
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - frontend
+
 volumes:
   pgdata:
+  caddy_data:
